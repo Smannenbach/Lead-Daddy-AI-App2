@@ -2,6 +2,7 @@
 // (domain-authenticated loandaddy.ai), Resend as fallback. Callers just use sendEmail.
 
 import { sendEmail as sendViaResend } from "./resend";
+import { assertSendsAllowed } from "@/lib/channels/send-guard";
 
 interface EmailOpts {
   to: string;
@@ -13,7 +14,7 @@ interface EmailOpts {
 async function sendViaSendGrid(opts: EmailOpts): Promise<{ id: string }> {
   const key = process.env.SENDGRID_API_KEY;
   if (!key) throw new Error("SENDGRID_API_KEY not configured");
-  const from = opts.from ?? process.env.EMAIL_FROM ?? "LeadDaddy.ai <steve@loandaddy.ai>";
+  const from = opts.from ?? process.env.EMAIL_FROM ?? "Lead Daddy <steve@loandaddy.ai>";
   const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -29,6 +30,7 @@ async function sendViaSendGrid(opts: EmailOpts): Promise<{ id: string }> {
 }
 
 export async function sendEmail(opts: EmailOpts): Promise<{ id: string; provider: "sendgrid" | "resend" }> {
+  assertSendsAllowed("Email");
   if (process.env.SENDGRID_API_KEY) {
     const r = await sendViaSendGrid(opts);
     return { ...r, provider: "sendgrid" };

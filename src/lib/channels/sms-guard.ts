@@ -1,3 +1,4 @@
+import { revokeConsent } from "@/lib/consent";
 // The single chokepoint for outbound SMS. Every send goes through guardedSendSms, which:
 //  1. blocks any number that ever opted out (a refusal belongs to the NUMBER, not one contact row),
 //  2. requires TCPA consent for marketing sends,
@@ -144,7 +145,7 @@ export async function guardedSendSms(
 export async function recordOptOut(store: SmsGuardStore, from: string, nowIso: string): Promise<void> {
   const contacts = await store.contactsByPhone(from);
   for (const c of contacts) {
-    await store.updateContactFields(c.id, { ...(c.custom_fields ?? {}), tcpa_consent: "revoked", opted_out_at: nowIso });
+    await store.updateContactFields(c.id, { ...(c.custom_fields ?? {}), tcpa_consent: "revoked", opted_out_at: nowIso, consent_record: revokeConsent(c.custom_fields?.consent_record, nowIso, "sms:STOP") });
   }
   await store.recordNumberOptOut(canonicalPhone(from), contacts[0]?.id ?? null);
   await store.logEvent("sms_optout", "STOP received", { phone: canonicalPhone(from), contactIds: contacts.map((c) => c.id) });

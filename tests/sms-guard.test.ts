@@ -164,7 +164,7 @@ describe("recordOptOut", () => {
       { id: "c", phone: "+14805559999", custom_fields: { tcpa_consent: "granted" } },
     ]);
     await recordOptOut(store, "+14805550100", "2026-11-09T00:00:00Z");
-    expect(contacts[0].custom_fields).toMatchObject({ tcpa_consent: "revoked", note: "keep" });
+    expect(contacts[0].custom_fields).toMatchObject({ tcpa_consent: "revoked", note: "keep", consent_record: { status: "revoked", revoked_at: "2026-11-09T00:00:00Z" } });
     expect(contacts[1].custom_fields).toMatchObject({ tcpa_consent: "revoked" });
     expect(contacts[2].custom_fields.tcpa_consent).toBe("granted");
   });
