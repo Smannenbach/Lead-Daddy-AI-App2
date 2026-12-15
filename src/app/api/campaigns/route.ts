@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { organizationId } from "@/lib/supabase/org";
 import { createServiceClient } from "@/lib/supabase/server";
 import { sendSms } from "@/lib/channels/twilio";
+import { guardedSendSms, supabaseSmsStore } from "@/lib/channels/sms-guard";
 import { sendEmail } from "@/lib/channels/email";
 import { SendsDisabledError } from "@/lib/channels/send-guard";
 import { latestStatusByEmail, latestStatusByPhone } from "@/lib/verify/status";
@@ -353,8 +354,15 @@ export async function PUT(request: Request) {
   }
 
   try {
-    if (body.channel === "sms") await sendSms(to, body.text);
-    else await sendEmail({ to, subject: body.subject ?? "A note from Lead Daddy", html: body.text });
+    if (body.channel === "sms") {
+      const store = supabaseSmsStore(createServiceClient(), organizationId());
+      const result = await guardedSendSms(
+        store, to, body.text, { purpose: "marketing", consentGranted: cf.tcpa_consent === "granted" }, sendSms,
+      );
+      if (!result.sent) {
+        return Response.json({ code: result.reason, error: "SMS not sent: " + result.reason }, { status: result.reason === "guard_unavailable" ? 503 : 403 });
+      }
+    } else await sendEmail({ to, subject: body.subject ?? "A note from Lead Daddy", html: body.text });
     await logCampaignEvent("channel_send", `[${body.channel}] to lead ${lead.id}: ${body.text.slice(0, 500)}`, {
       channel: body.channel,
       leadId: lead.id,

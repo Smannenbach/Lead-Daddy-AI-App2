@@ -12,7 +12,7 @@ export interface SequenceStep {
 export interface StepRun {
   leadId: string;
   stepIndex: number;
-  status: "sent" | "skipped_no_consent" | "skipped_unverified" | "failed";
+  status: "sent" | "skipped_no_consent" | "skipped_unverified" | "skipped_opted_out" | "skipped_daily_cap" | "failed";
   at: string; // ISO
   detail?: string;
 }
@@ -72,6 +72,8 @@ export function emptySequenceState(): SequenceState {
 // ── Pre-launch preview: who would be skipped, and why ──────────────────────
 
 export const SKIP_REASON_TEXT: Record<Exclude<StepRun["status"], "sent" | "failed">, (c: Channel) => string> = {
+  skipped_opted_out: () => "Opted out of calls or texts",
+  skipped_daily_cap: () => "Daily text limit reached",
   skipped_no_consent: () => "No consent on file for texts or calls",
   skipped_unverified: (c) => (c === "email" ? "Email not verified as valid" : "Phone not verified as valid"),
 };
